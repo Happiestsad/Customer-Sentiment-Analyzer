@@ -149,7 +149,11 @@ Contributions, suggestions, and bug reports are welcome!
 4. Submit a pull request.
 
 ---
+<div style="display:flex; gap:10px; flex-wrap: wrap;">
+  <img src="assets/1.png" alt="Home Screen" width="400"/>
+</div>
 
+---
 <p align="center">
   <strong>PulseLens</strong> — Turning customer voices into actionable insights. 💙
 </p>
