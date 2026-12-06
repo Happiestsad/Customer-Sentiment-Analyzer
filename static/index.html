@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PulseLens — Customer Sentiment Analyzer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true"></div>
+
+  <!-- Top Navigation -->
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+            <path d="M12 2L14.8 8.2L21 9.1L16.5 13.5L17.6 19.8L12 16.8L6.4 19.8L7.5 13.5L3 9.1L9.2 8.2L12 2Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+            <circle cx="12" cy="11.5" r="2.2" fill="currentColor"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">PulseLens</h1>
+          <p class="brand-subtitle">Customer Sentiment Analyzer</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <span class="status-pill" id="engineStatus" title="Backend NLP engine online">
+          <span class="status-dot"></span>
+          NLP Engine Ready
+        </span>
+
+        <button class="btn btn-secondary" id="openBatchModalBtn" type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+          Batch / CSV
+        </button>
+
+        <button class="btn btn-secondary" id="exportCsvBtn" type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          Export Report
+        </button>
+
+        <button class="btn btn-ghost" id="resetSamplesBtn" type="button" title="Reload curated sample product reviews">
+          Reload Samples
+        </button>
+
+        <button class="icon-btn" id="themeToggleBtn" type="button" aria-label="Toggle color theme" title="Toggle Dark / Light Mode">
+          <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="5"/>
+            <line x1="12" y1="1" x2="12" y2="3"/>
+            <line x1="12" y1="21" x2="12" y2="23"/>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+            <line x1="1" y1="12" x2="3" y2="12"/>
+            <line x1="21" y1="12" x2="23" y2="12"/>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+          </svg>
+          <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- Hero / Live Analyzer -->
+    <section class="card analyzer-card" aria-labelledby="analyzerHeading">
+      <div class="card-header">
+        <div>
+          <span class="eyebrow">Live Feedback Classifier</span>
+          <h2 id="analyzerHeading" class="section-title">Analyze a Product Review</h2>
+        </div>
+        <label class="toggle-switch" title="Automatically classify while typing">
+          <input type="checkbox" id="liveAnalyzeToggle" checked />
+          <span class="toggle-slider"></span>
+          <span class="toggle-label">Live Preview</span>
+        </label>
+      </div>
+
+      <div class="analyzer-grid">
+        <!-- Left Input Pane -->
+        <div class="analyzer-input-pane">
+          <div class="preset-row" role="group" aria-label="Example reviews">
+            <span class="preset-caption">Try example:</span>
+            <button class="chip-btn" type="button" data-preset="positive">5★ Glowing Praise</button>
+            <button class="chip-btn" type="button" data-preset="negative">1★ Frustrated</button>
+            <button class="chip-btn" type="button" data-preset="neutral">3★ Mixed / Neutral</button>
+            <button class="chip-btn" type="button" data-preset="negation">Negation &amp; Contrast</button>
+          </div>
+
+          <div class="input-meta-row">
+            <div class="field-group">
+              <label for="productInput">Product Name</label>
+              <input
+                id="productInput"
+                type="text"
+                placeholder="e.g., AeroSound Pro ANC Headphones"
+                value="AeroSound Pro ANC Headphones"
+              />
+            </div>
+            <div class="field-group rating-field">
+              <label for="ratingInput">Star Rating</label>
+              <select id="ratingInput">
+                <option value="">Auto / N/A</option>
+                <option value="5">5 ★</option>
+                <option value="4">4 ★</option>
+                <option value="3">3 ★</option>
+                <option value="2">2 ★</option>
+                <option value="1">1 ★</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="textarea-wrap">
+            <textarea
+              id="reviewTextarea"
+              rows="5"
+              placeholder="Paste or type a customer product review here to classify it as Positive, Negative, or Neutral..."
+            >Audio clarity is incredible and noise cancellation works like a charm! Battery easily lasts all week, though the carrying case feels slightly bulky.</textarea>
+            <div class="textarea-footer">
+              <span id="charCount" class="mono-muted">0 words · 0 chars</span>
+              <div class="input-actions">
+                <button class="btn btn-ghost btn-sm" id="clearInputBtn" type="button">Clear</button>
+                <button class="btn btn-primary" id="analyzeAddBtn" type="button">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+                  </svg>
+                  Analyze &amp; Add to Feed
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Result Pane -->
+        <div class="analyzer-result-pane" id="liveResultPane">
+          <div class="result-top-row">
+            <div class="verdict-block">
+              <span class="verdict-label">Predicted Sentiment</span>
+              <div class="verdict-badge-row">
+                <span class="sentiment-badge large" id="liveSentimentBadge">Positive</span>
+                <span class="compound-pill mono" id="liveCompoundPill">+0.68</span>
+              </div>
+              <p class="verdict-summary" id="liveSummaryText">
+                Strongly favorable tone driven by incredible, works like a charm.
+              </p>
+            </div>
+
+            <!-- SVG Confidence Ring -->
+            <div class="confidence-ring-wrap" title="Classification confidence">
+              <svg class="confidence-ring" width="84" height="84" viewBox="0 0 84 84">
+                <circle class="ring-track" cx="42" cy="42" r="34" />
+                <circle class="ring-fill" id="confidenceRingFill" cx="42" cy="42" r="34" />
+              </svg>
+              <div class="ring-center">
+                <span class="ring-pct mono" id="liveConfidencePct">88%</span>
+                <span class="ring-sub">Conf.</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Polarity Spectrum Bar -->
+          <div class="spectrum-block">
+            <div class="spectrum-labels">
+              <span>Negative (-1.0)</span>
+              <span>Neutral (0.0)</span>
+              <span>Positive (+1.0)</span>
+            </div>
+            <div class="spectrum-track">
+              <div class="spectrum-marker" id="spectrumMarker" style="left: 50%"></div>
+            </div>
+          </div>
+
+          <!-- 3-Class Probability Distribution -->
+          <div class="prob-grid">
+            <div class="prob-item">
+              <div class="prob-head">
+                <span class="dot dot-pos"></span>
+                <span>Positive</span>
+                <span class="mono" id="probPosVal">0%</span>
+              </div>
+              <div class="prob-bar"><div class="prob-fill fill-pos" id="probPosBar"></div></div>
+            </div>
+            <div class="prob-item">
+              <div class="prob-head">
+                <span class="dot dot-neu"></span>
+                <span>Neutral</span>
+                <span class="mono" id="probNeuVal">0%</span>
+              </div>
+              <div class="prob-bar"><div class="prob-fill fill-neu" id="probNeuBar"></div></div>
+            </div>
+            <div class="prob-item">
+              <div class="prob-head">
+                <span class="dot dot-neg"></span>
+                <span>Negative</span>
+                <span class="mono" id="probNegVal">0%</span>
+              </div>
+              <div class="prob-bar"><div class="prob-fill fill-neg" id="probNegBar"></div></div>
+            </div>
+          </div>
+
+          <!-- Token-Level Explainability -->
+          <div class="explain-block">
+            <div class="explain-header">
+              <span>Token-Level Sentiment Signals</span>
+              <div class="legend-inline">
+                <span class="leg"><i class="swatch sw-pos"></i>Positive</span>
+                <span class="leg"><i class="swatch sw-neg"></i>Negative</span>
+                <span class="leg"><i class="swatch sw-mod"></i>Modifier/Flip</span>
+              </div>
+            </div>
+            <div class="highlighted-text" id="liveHighlightedText"></div>
+          </div>
+
+          <!-- Detected Product Aspects -->
+          <div class="aspects-block" id="liveAspectsBlock">
+            <span class="aspects-title">Detected Aspects</span>
+            <div class="aspect-pills" id="liveAspectPills"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- KPI Row -->
+    <section class="kpi-grid" aria-label="Dataset summary metrics">
+      <div class="card kpi-card">
+        <div class="kpi-top">
+          <span class="kpi-label">Total Reviews</span>
+          <span class="kpi-icon kpi-icon-indigo">Σ</span>
+        </div>
+        <div class="kpi-value mono" id="kpiTotal">0</div>
+        <div class="kpi-foot" id="kpiAvgScore">Avg Polarity: 0.00</div>
+      </div>
+
+      <div class="card kpi-card">
+        <div class="kpi-top">
+          <span class="kpi-label">Positive Feedback</span>
+          <span class="kpi-icon kpi-icon-pos">↑</span>
+        </div>
+        <div class="kpi-value mono text-pos" id="kpiPosPct">0%</div>
+        <div class="kpi-foot" id="kpiPosCount">0 reviews</div>
+      </div>
+
+      <div class="card kpi-card">
+        <div class="kpi-top">
+          <span class="kpi-label">Neutral / Mixed</span>
+          <span class="kpi-icon kpi-icon-neu">≈</span>
+        </div>
+        <div class="kpi-value mono text-neu" id="kpiNeuPct">0%</div>
+        <div class="kpi-foot" id="kpiNeuCount">0 reviews</div>
+      </div>
+
+      <div class="card kpi-card">
+        <div class="kpi-top">
+          <span class="kpi-label">Negative Feedback</span>
+          <span class="kpi-icon kpi-icon-neg">↓</span>
+        </div>
+        <div class="kpi-value mono text-neg" id="kpiNegPct">0%</div>
+        <div class="kpi-foot" id="kpiNegCount">0 reviews</div>
+      </div>
+    </section>
+
+    <!-- Visual Analytics Grid -->
+    <section class="analytics-grid" aria-label="Visual sentiment analytics">
+      <!-- Donut Chart -->
+      <div class="card chart-card">
+        <div class="card-header-compact">
+          <h3>Sentiment Split</h3>
+          <span class="muted-tag">Share of reviews</span>
+        </div>
+        <div class="donut-layout">
+          <div class="donut-wrap" id="donutChartContainer"></div>
+          <div class="donut-legend" id="donutLegend"></div>
+        </div>
+      </div>
+
+      <!-- Score Distribution Histogram -->
+      <div class="card chart-card">
+        <div class="card-header-compact">
+          <h3>Polarity Distribution</h3>
+          <span class="muted-tag">Score buckets (-1 to +1)</span>
+        </div>
+        <div class="histogram-wrap" id="histogramChart"></div>
+      </div>
+
+      <!-- Aspect Breakdown -->
+      <div class="card chart-card">
+        <div class="card-header-compact">
+          <h3>Aspect Sentiment</h3>
+          <span class="muted-tag">By product dimension</span>
+        </div>
+        <div class="aspect-bars-wrap" id="aspectChart"></div>
+      </div>
+    </section>
+
+    <!-- Top Drivers Row -->
+    <section class="drivers-grid" aria-label="Top sentiment keywords">
+      <div class="card drivers-card">
+        <div class="card-header-compact">
+          <h3>Top Praise Drivers</h3>
+          <span class="sentiment-badge small positive">Positive Signals</span>
+        </div>
+        <div class="driver-list" id="topPositiveDrivers"></div>
+      </div>
+
+      <div class="card drivers-card">
+        <div class="card-header-compact">
+          <h3>Top Pain Points</h3>
+          <span class="sentiment-badge small negative">Negative Signals</span>
+        </div>
+        <div class="driver-list" id="topNegativeDrivers"></div>
+      </div>
+    </section>
+
+    <!-- Review Explorer Feed -->
+    <section class="card feed-card" aria-labelledby="feedHeading">
+      <div class="feed-toolbar">
+        <div>
+          <h2 id="feedHeading" class="section-title">Classified Reviews Feed</h2>
+          <p class="feed-subtitle" id="feedCountLabel">Showing 0 reviews</p>
+        </div>
+
+        <div class="feed-controls">
+          <div class="filter-tabs" role="tablist" aria-label="Filter by sentiment">
+            <button class="filter-tab active" type="button" data-filter="All">All</button>
+            <button class="filter-tab" type="button" data-filter="Positive">Positive</button>
+            <button class="filter-tab" type="button" data-filter="Neutral">Neutral</button>
+            <button class="filter-tab" type="button" data-filter="Negative">Negative</button>
+          </div>
+
+          <select id="productFilter" class="compact-select" aria-label="Filter by product">
+            <option value="All">All Products</option>
+          </select>
+
+          <select id="sortSelect" class="compact-select" aria-label="Sort reviews">
+            <option value="default">Original Order</option>
+            <option value="pos-desc">Most Positive First</option>
+            <option value="neg-desc">Most Negative First</option>
+            <option value="conf-desc">Highest Confidence</option>
+          </select>
+
+          <div class="search-box">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"/>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+            <input id="searchInput" type="search" placeholder="Search reviews..." />
+          </div>
+        </div>
+      </div>
+
+      <div class="review-list" id="reviewFeedList"></div>
+    </section>
+  </main>
+
+  <!-- Batch Upload / Paste Modal -->
+  <div class="modal-backdrop hidden" id="batchModal" role="dialog" aria-modal="true" aria-labelledby="batchModalTitle">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <div>
+          <h2 id="batchModalTitle">Batch Analyze Product Reviews</h2>
+          <p class="modal-sub">Upload a CSV/TXT file or paste multiple reviews at once.</p>
+        </div>
+        <button class="icon-btn" id="closeBatchModalBtn" type="button" aria-label="Close modal">✕</button>
+      </div>
+
+      <div class="modal-tabs">
+        <button class="modal-tab active" type="button" data-modal-tab="upload">Upload CSV / TXT</button>
+        <button class="modal-tab" type="button" data-modal-tab="paste">Paste Bulk Text</button>
+      </div>
+
+      <div class="modal-body">
+        <!-- Upload Tab -->
+        <div id="tabUpload" class="modal-tab-pane">
+          <div class="dropzone" id="fileDropzone">
+            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="17 8 12 3 7 8"/>
+              <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+            <p><strong>Click to browse</strong> or drag &amp; drop a <code>.csv</code> or <code>.txt</code> file</p>
+            <span class="dropzone-hint">CSV supports columns like <code>text</code> / <code>review</code>, optional <code>product</code> and <code>rating</code></span>
+            <input type="file" id="batchFileInput" accept=".csv,.txt" hidden />
+          </div>
+          <div class="sample-csv-row">
+            <span>Need a template?</span>
+            <a href="/api/samples/csv" class="link-accent" download="product_reviews.csv">Download sample product_reviews.csv</a>
+          </div>
+        </div>
+
+        <!-- Paste Tab -->
+        <div id="tabPaste" class="modal-tab-pane hidden">
+          <label class="modal-label" for="bulkPasteTextarea">Enter one review per line:</label>
+          <textarea
+            id="bulkPasteTextarea"
+            rows="7"
+            placeholder="Love the build quality and fast shipping!&#10;Battery drains way too fast and screen flickers.&#10;Works as advertised, nothing extraordinary."
+          ></textarea>
+          <div class="modal-footer-actions">
+            <label class="checkbox-inline">
+              <input type="checkbox" id="appendBatchCheckbox" />
+              Append to existing dashboard reviews
+            </label>
+            <button class="btn btn-primary" id="runBulkPasteBtn" type="button">Analyze All Lines</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
