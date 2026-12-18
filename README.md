@@ -1,4 +1,4 @@
-# 🔍 PulseLens — Customer Sentiment Analyzer
+# 🔍 PulseLens : Customer Sentiment Analyzer
 
 <p align="center">
   <strong>Turn customer feedback into meaningful insights.</strong>
